@@ -15,7 +15,6 @@ from ai_assistant import (
     generate_quiz,
     check_quiz_answers
 )
-# PAGE SETTINGS
 st.set_page_config(
     page_title="Study Planner",
     page_icon="📚",
@@ -48,7 +47,6 @@ div[data-testid="stMetric"] {
 }
 </style>
 """, unsafe_allow_html=True)
-# DATABASE
 conn = sqlite3.connect("study_planner.db")
 cursor = conn.cursor()
 cursor.execute("""
@@ -79,7 +77,6 @@ if "status" not in columns:
     cursor.execute(
         "ALTER TABLE tasks ADD COLUMN status TEXT DEFAULT 'Planned'"
     )
-# QUIZ RESULTS DATABASE
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS quiz_results (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -92,7 +89,6 @@ CREATE TABLE IF NOT EXISTS quiz_results (
 )
 """)
 conn.commit()
-# SYNCHRONIZE OLD TASKS
 cursor.execute("""
     UPDATE tasks
     SET status = 'Completed'
@@ -109,7 +105,6 @@ cursor.execute("""
     WHERE status = 'Completed'
 """)
 conn.commit()
-# ACHIEVEMENTS DATABASE
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS achievements (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -118,7 +113,6 @@ CREATE TABLE IF NOT EXISTS achievements (
 )
 """)
 conn.commit()
-# HELPER FUNCTIONS
 def priority_label(priority):
     icons = {
         "High": "🔴",
@@ -188,7 +182,6 @@ def get_priority_index(priority):
             "status": task[8] or "Planned"
         })
     return context
-# NAVIGATION
 if "page" not in st.session_state:
     st.session_state.page = "Dashboard"
 with st.sidebar:
@@ -213,7 +206,6 @@ with st.sidebar:
             st.rerun()
     st.divider()
     st.caption("Stay organized. Reach your goals!")
-# GET TASKS
 cursor.execute("""
     SELECT id, task, subject, done, deadline, priority,
            planned_date, notes, status
@@ -224,7 +216,6 @@ total = len(all_tasks)
 completed = sum(task[3] for task in all_tasks)
 active = total - completed
 progress = completed / total if total else 0
-# ACHIEVEMENTS SYSTEM
 achievements_list = [
     {
         "key": "first_task",
@@ -291,9 +282,7 @@ unlocked_achievements = {
     row[0]: row[1]
     for row in cursor.fetchall()
 }
-# DASHBOARD
 if st.session_state.page == "Dashboard":
-    # HEADER
     st.markdown("""
         <div style="padding: 10px 0 20px 0;">
             <div style="color: #8B70B5; font-size: 13px;
@@ -308,7 +297,6 @@ if st.session_state.page == "Dashboard":
             </p>
         </div>
     """, unsafe_allow_html=True)
-    # PROGRESS
     st.markdown("### Your overview")
     col1, col2, col3 = st.columns(3)
     with col1:
@@ -341,7 +329,6 @@ if st.session_state.page == "Dashboard":
         </div>
     """, unsafe_allow_html=True)
     st.progress(progress)
-    # DEADLINE NOTIFICATIONS
     st.divider()
     st.markdown("### Deadline overview")
     today = date.today()
@@ -403,7 +390,6 @@ if st.session_state.page == "Dashboard":
         upcoming_tasks
     ]):
         st.success("No upcoming deadlines. Great work!")
-    # ADD TASK
     st.divider()
     st.markdown("### Create a new task")
     with st.container(border=True):
@@ -471,7 +457,6 @@ if st.session_state.page == "Dashboard":
                 st.warning(
                     "Please enter both task name and subject."
                 )
-    # RECENT TASKS
     st.divider()
     st.markdown("### Recent tasks")
     dashboard_search = st.text_input(
@@ -554,7 +539,6 @@ if st.session_state.page == "Dashboard":
                     )
                     conn.commit()
                     st.rerun()
-    # VIEW ALL TASKS
     st.divider()
     if st.button(
         "View all tasks →",
@@ -563,7 +547,6 @@ if st.session_state.page == "Dashboard":
     ):
         st.session_state.page = "My Tasks"
         st.rerun()
-# MY TASKS
 elif st.session_state.page == "My Tasks":
     st.title("📝 My Tasks")
     st.write("Manage and organize all your study tasks.")
@@ -571,7 +554,6 @@ elif st.session_state.page == "My Tasks":
         st.session_state.page = "Dashboard"
         st.rerun()
     st.divider()
-    # FILTERS
     col1, col2, col3 = st.columns(3)
     with col1:
         status_filter = st.selectbox(
@@ -591,12 +573,10 @@ elif st.session_state.page == "My Tasks":
             "Filter by priority",
             ["All priorities", "High", "Medium", "Low"]
         )
-    # SEARCH
     search_query = st.text_input(
         "🔎 Search tasks",
         placeholder="Enter task name..."
     )
-    # SORTING
     sort_option = st.selectbox(
         "Sort tasks by",
         [
@@ -607,7 +587,6 @@ elif st.session_state.page == "My Tasks":
             "Priority (High to Low)"
         ]
     )
-    # FILTERING
     tasks = list(all_tasks)
     if search_query:
         tasks = [
@@ -628,7 +607,6 @@ elif st.session_state.page == "My Tasks":
             task for task in tasks
             if task[5] == priority_filter
         ]
-    # SORTING
     if sort_option == "Deadline (nearest first)":
         tasks.sort(
             key=lambda task: (
@@ -658,7 +636,6 @@ elif st.session_state.page == "My Tasks":
         )
     st.caption(f"Showing {len(tasks)} of {total} tasks")
     st.divider()
-    # DISPLAY TASKS
     if not tasks:
         st.info("No tasks found.")
     else:
@@ -704,7 +681,6 @@ elif st.session_state.page == "My Tasks":
                         )
                         conn.commit()
                         st.rerun()
-                # UPDATE COMPLETION STATUS
                 if new_status != bool(done):
                     cursor.execute(
                         """
@@ -721,7 +697,6 @@ elif st.session_state.page == "My Tasks":
                     )
                     conn.commit()
                     st.rerun()
-                # EDIT TASK
                 with st.expander("✏️ Edit task"):
                     try:
                         current_deadline = (
@@ -808,7 +783,6 @@ elif st.session_state.page == "My Tasks":
                                 st.error(
                                     "Task name and subject cannot be empty."
                                 )
-# CALENDAR
 elif st.session_state.page == "Calendar":
     st.title("📅 Calendar")
     st.write("Plan your study tasks by month.")
@@ -826,7 +800,6 @@ elif st.session_state.page == "Calendar":
     if "selected_calendar_date" not in st.session_state:
         st.session_state.selected_calendar_date = date.today()
     current_month = st.session_state.calendar_month
-    # MONTH NAVIGATION
     col1, col2, col3 = st.columns([1, 3, 1])
     with col1:
         if st.button("⬅ Previous"):
@@ -872,7 +845,6 @@ elif st.session_state.page == "Calendar":
             )
             st.rerun()
     st.divider()
-    # COUNT TASKS FOR EACH DEADLINE
     task_counts = {}
     for task in all_tasks:
         deadline_value = task[4]
@@ -923,7 +895,6 @@ elif st.session_state.page == "Calendar":
                         st.session_state.selected_calendar_date = day_date
                         st.rerun()
     st.divider()
-    # SELECTED DATE TASKS
     selected_date = st.session_state.selected_calendar_date
     st.subheader(
         f"📌 Tasks for {selected_date.strftime('%d %B %Y')}"
@@ -947,7 +918,6 @@ elif st.session_state.page == "Calendar":
                 else:
                     st.warning("In progress")
     st.divider()
-    # UPCOMING DEADLINES
     st.subheader("⏳ Upcoming deadlines")
     upcoming_tasks = [
         task for task in all_tasks
@@ -968,7 +938,6 @@ elif st.session_state.page == "Calendar":
                     st.success("Completed")
                 else:
                     st.warning("In progress")
-# STATISTICS
 elif st.session_state.page == "Statistics":
     st.title("📊 Statistics")
     st.write("Track your study progress and task completion.")
@@ -976,7 +945,6 @@ elif st.session_state.page == "Statistics":
         st.session_state.page = "Dashboard"
         st.rerun()
     st.divider()
-    # MAIN METRICS
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("📋 Total tasks", total)
     col2.metric("✅ Completed", completed)
@@ -985,7 +953,6 @@ elif st.session_state.page == "Statistics":
     st.subheader("Overall progress")
     st.progress(progress)
     st.divider()
-    # COMPLETION CHART
     st.subheader("📌 Completed vs Active")
     if total > 0:
         st.bar_chart({
@@ -997,7 +964,6 @@ elif st.session_state.page == "Statistics":
     else:
         st.info("Add tasks to see your statistics.")
     st.divider()
-    # SUBJECT STATISTICS
     st.subheader("📚 Tasks by subject")
     subject_counts = Counter(
         task[2] for task in all_tasks
@@ -1007,7 +973,6 @@ elif st.session_state.page == "Statistics":
     else:
         st.info("No subject data available.")
     st.divider()
-    # PRIORITY STATISTICS
     st.subheader("🎯 Tasks by priority")
     priority_counts = Counter(
         task[5] or "Medium" for task in all_tasks
@@ -1019,7 +984,6 @@ elif st.session_state.page == "Statistics":
     }
     st.bar_chart(priority_data)
     st.divider()
-    # TASK STATUS DETAILS
     st.subheader("📋 Detailed overview")
     if total:
         st.write(f"**Total tasks:** {total}")
@@ -1028,7 +992,6 @@ elif st.session_state.page == "Statistics":
         st.write(f"**Completion rate:** {int(progress * 100)}%")
     else:
         st.info("You haven't added any tasks yet.")
-# WEEKLY SCHEDULE
 elif st.session_state.page == "Weekly Schedule":
     st.title("🗓️ Weekly Schedule")
     st.write("Organize your study tasks throughout the week.")
@@ -1043,7 +1006,6 @@ elif st.session_state.page == "Weekly Schedule":
         )
     week_start = st.session_state.schedule_week
     week_end = week_start + timedelta(days=6)
-    # WEEK NAVIGATION
     col1, col2, col3 = st.columns([1, 3, 1])
     with col1:
         if st.button("⬅ Previous week"):
@@ -1065,7 +1027,6 @@ elif st.session_state.page == "Weekly Schedule":
             )
             st.rerun()
     st.divider()
-    # WEEKLY TASKS
     day_names = [
         "Monday", "Tuesday", "Wednesday",
         "Thursday", "Friday", "Saturday", "Sunday"
@@ -1108,7 +1069,6 @@ elif st.session_state.page == "Weekly Schedule":
                         else:
                             st.warning("Active")
     st.divider()
-    # WEEK SUMMARY
     weekly_tasks = [
         task for task in all_tasks
         if task[6]
@@ -1129,7 +1089,6 @@ elif st.session_state.page == "Weekly Schedule":
     st.caption(
         f"Weekly completion: {int(weekly_progress * 100)}%"
     )
-# KANBAN BOARD
 elif st.session_state.page == "Kanban":
     st.title("📌 Kanban Board")
     st.write("Organize your tasks by their current status.")
@@ -1137,7 +1096,6 @@ elif st.session_state.page == "Kanban":
         st.session_state.page = "Dashboard"
         st.rerun()
     st.divider()
-    # KANBAN COLUMNS
     kanban_columns = st.columns(3)
     kanban_stages = [
         ("📋 Planned", "Planned"),
@@ -1179,7 +1137,6 @@ elif st.session_state.page == "Kanban":
                         with st.expander("🗒️ Notes"):
                             st.write(notes)
                     st.divider()
-                    # PLANNED TASK
                     if stage == "Planned":
                         if st.button(
                             "➡ Start task",
@@ -1197,7 +1154,6 @@ elif st.session_state.page == "Kanban":
                             )
                             conn.commit()
                             st.rerun()
-                    # IN PROGRESS TASK
                     elif stage == "In Progress":
                         if st.button(
                             "⬅ Back to Planned",
@@ -1232,7 +1188,6 @@ elif st.session_state.page == "Kanban":
                             )
                             conn.commit()
                             st.rerun()
-                    # COMPLETED TASK
                     elif stage == "Completed":
                         if st.button(
                             "↩ Reopen task",
@@ -1251,7 +1206,6 @@ elif st.session_state.page == "Kanban":
                             conn.commit()
                             st.rerun()
     st.divider()
-    # BOARD OVERVIEW
     planned_count = sum(
         1 for task in all_tasks
         if task[8] == "Planned"
@@ -1269,7 +1223,6 @@ elif st.session_state.page == "Kanban":
     col1.metric("📋 Planned", planned_count)
     col2.metric("🔄 In Progress", progress_count)
     col3.metric("✅ Completed", completed_count)
-# ACHIEVEMENTS PAGE
 elif st.session_state.page == "Achievements":
     st.title("🏆 Achievements")
     st.write("Celebrate your progress and unlock new achievements!")
@@ -1320,12 +1273,10 @@ elif st.session_state.page == "Achievements":
                     )
                 else:
                     st.info("🔒 Not unlocked yet")
-# AI STUDY ASSISTANT
 elif st.session_state.page == "AI Assistant":
     st.title("🤖 AI Study Assistant")
     st.write("Your personal study assistant.")
     st.divider()
-    # SMART TASK RECOMMENDATIONS
     st.subheader("🎯 Smart Task Recommendations")
     active_tasks = [
         task for task in all_tasks
@@ -1364,7 +1315,6 @@ elif st.session_state.page == "AI Assistant":
     else:
         st.success("🎉 No active tasks! You are all caught up.")
     st.divider()
-    # PERSONALIZED STUDY PLAN
     st.subheader("📅 Personalized Study Plan")
     today = date.today()
     next_week = today + timedelta(days=6)
@@ -1382,7 +1332,6 @@ elif st.session_state.page == "AI Assistant":
     else:
         st.info("No tasks planned for the next 7 days.")
     st.divider()
-    # CHAT MODES
     st.subheader("💬 Chat with your assistant")
     modes = [
         "Explain a topic",
@@ -1398,20 +1347,17 @@ elif st.session_state.page == "AI Assistant":
         "Note: This version uses predefined responses, "
         "not a connected AI model."
     )
-    # STUDY CONTEXT
     study_context = build_study_context(all_tasks)
     with st.expander("📚 My study context"):
         st.write(f"Total tasks: {total}")
         st.write(f"Completed: {completed}")
         st.write(f"Active: {active}")
         st.json(study_context)
-    # CHAT HISTORY
     if "assistant_messages" not in st.session_state:
         st.session_state.assistant_messages = []
     for message in st.session_state.assistant_messages:
         with st.chat_message(message["role"]):
             st.write(message["content"])
-    # CHAT INPUT
     user_message = st.chat_input(
         "Ask your study assistant..."
     )
@@ -1431,7 +1377,6 @@ elif st.session_state.page == "AI Assistant":
         })
         st.rerun()
     st.divider()
-    # EXPORT CHAT
     st.subheader("📥 Export Chat")
     if st.session_state.assistant_messages:
         chat_text = ""
@@ -1452,7 +1397,6 @@ elif st.session_state.page == "AI Assistant":
             st.rerun()
     else:
         st.info("Your chat history is empty.")
-# QUIZ PAGE
 elif st.session_state.page == "Quiz":
     st.title("📝 Study Quiz")
     st.write("Test your knowledge and track your progress!")
@@ -1515,7 +1459,6 @@ elif st.session_state.page == "Quiz":
                 questions,
                 st.session_state.quiz_answers
             )
-            # SAVE QUIZ RESULT ONCE
             if not st.session_state.get("quiz_saved", False):
                 cursor.execute("""
                     INSERT INTO quiz_results (
@@ -1580,7 +1523,6 @@ elif st.session_state.page == "Quiz":
                 st.session_state.quiz_answers = {}
                 st.session_state.quiz_saved = False
                 st.rerun()
-# QUIZ HISTORY PAGE
 elif st.session_state.page == "Quiz History":
     st.title("📊 Quiz History")
     st.write("Review your previous quiz attempts.")
