@@ -1,10 +1,14 @@
-Study Planner
+### Study Planner
 
 A personal productivity and study management application built with Python and Streamlit.
-About the Project: Study Planner is a web application designed to help students organize their academic tasks, manage their study schedules, monitor progress, and improve learning productivity.
+About the Project: 
+---
+
+Study Planner is a web application designed to help students organize their academic tasks, manage their study schedules, monitor progress, and improve learning productivity.
 The project was developed to explore Python programming, database management, and interactive web application development.
 
-Features
+##### Features
+
 * Task Management - create, edit, delete, and complete tasks.
 * Calendar - organize tasks by date.
 * Statistics Dashboard - track academic progress using charts and metrics.
@@ -16,7 +20,8 @@ Features
 * Achievements - track completed tasks and milestones.
 * SQLite Database - store tasks and quiz results.
 
-Technologies Used:
+##### Technologies Used:
+
 * Python
 * Streamlit
 * SQLite
@@ -36,28 +41,18 @@ pip install -r requirements.txt
 4.Run the application:
 python -m streamlit run app.py
 
-Project Structure
-study-planner/
-??? app.py
-??? ai_assistant.py
-??? requirements.txt
-??? README.md
-??? .gitignore
-?
-??? .streamlit/
-?   ??? config.toml
-??? screenshots/
-    ??? dashboard.png
-    ??? tasks.png
-    ??? statistics.png
-    ??? quiz.png
+##### Future Improvements
 
-Future Improvements
 * Integration with an external AI service.
 * More quiz subjects and topics.
 * Improved analytics and progress tracking.
 * Additional productivity tools.
 
- Author
-zahar6752bit (Developed as a personal programming and academic portfolio project)
+##### Developed by zahar6752bit
+
+GitHub: @zahar6752bit
+
+Repository: Study Planner
+
+(Developed as a personal programming and academic portfolio project)
 
