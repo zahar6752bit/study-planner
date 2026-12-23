@@ -1,58 +1,68 @@
-### Study Planner
+# Study Planner
 
-A personal productivity and study management application built with Python and Streamlit.
-About the Project: 
----
+A personal study workspace built with Python and Streamlit. The application helps students manage academic tasks, deadlines, weekly plans, and study routines.
 
-Study Planner is a web application designed to help students organize their academic tasks, manage their study schedules, monitor progress, and improve learning productivity.
-The project was developed to explore Python programming, database management, and interactive web application development.
+## Features
 
-##### Features
+- **Overview** — task totals, completion progress, deadline overview, quick task creation, and recent tasks.
+- **My tasks** — search, filter, sort, edit, complete, and delete study tasks.
+- **Calendar** — monthly deadline view with a selected-day task list and upcoming deadlines.
+- **Weekly schedule** — organize planned study sessions across the week.
+- **Kanban board** — move tasks between Planned, In Progress, and Completed.
+- **Achievements** — track task-related milestones.
+- **Study assistant** — view recommended next steps, review the upcoming plan, and use the built-in study guidance chat.
+- **Accounts** — register and log in with a separate task space for each account.
 
-* Task Management - create, edit, delete, and complete tasks.
-* Calendar - organize tasks by date.
-* Statistics Dashboard - track academic progress using charts and metrics.
-* Weekly Schedule - plan study activities throughout the week.
-* Kanban Board - organize tasks by their current status.
-* AI Study Assistant - receive study recommendations and personalized study plans.
-* Quiz System - test knowledge in different subjects.
-* Quiz History - save and review previous quiz results.
-* Achievements - track completed tasks and milestones.
-* SQLite Database - store tasks and quiz results.
+Quiz, Quiz History, and Statistics are intentionally hidden from the current interface. Existing database tables and stored records are left untouched.
 
-##### Technologies Used:
+## Tech stack
 
-* Python
-* Streamlit
-* SQLite
-* Pandas
-* Plotly
+- Python
+- Streamlit
+- PostgreSQL via Supabase
+- psycopg
+- Pandas and Plotly (available dependencies)
 
-Installation
-1.Clone the repository:
-git clone https://github.com/zahar6752bit/study-planner.git
+## Run locally
 
-2.Open the project folder:
-cd study-planner
+1. Clone the repository:
 
-3.Install dependencies:
-pip install -r requirements.txt
+   ```bash
+   git clone https://github.com/zahar6752bit/study-planner.git
+   cd study-planner
+   ```
 
-4.Run the application:
-python -m streamlit run app.py
+2. Install dependencies:
 
-##### Future Improvements
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-* Integration with an external AI service.
-* More quiz subjects and topics.
-* Improved analytics and progress tracking.
-* Additional productivity tools.
+3. Create `.streamlit/secrets.toml` locally and add your database connection string:
 
-##### Developed by zahar6752bit
+   ```toml
+   DATABASE_URL = "your_supabase_postgresql_connection_string"
+   ```
 
-GitHub: @zahar6752bit
+   Do not commit this file or share its contents.
 
-Repository: Study Planner
+4. Start the application:
 
-(Developed as a personal programming and academic portfolio project)
+   ```bash
+   python -m streamlit run app.py
+   ```
 
+## Deployment
+
+For Streamlit Community Cloud, add `DATABASE_URL` in the app's **Settings → Secrets**. Keep credentials out of GitHub.
+
+## Project structure
+
+- `app.py` — Streamlit interface, authentication flow, and database operations.
+- `ai_assistant.py` — predefined study guidance, recommendations, and quiz data/functions.
+- `migrate_sqlite_to_supabase.py` — utility for migrating an existing SQLite database to Supabase.
+- `requirements.txt` — Python dependencies.
+
+## Portfolio note
+
+This project demonstrates Python application development, relational database integration, authentication, and user-focused interface design.

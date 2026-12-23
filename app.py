@@ -4,40 +4,252 @@ import hashlib
 import secrets
 import calendar
 from datetime import date, timedelta
-from collections import Counter
 from ai_assistant import (
     build_study_context,
-    get_active_tasks,
-    get_smart_recommendations,
-    get_personalized_study_plan,
-    generate_assistant_reply,
-    export_chat_history,
-    get_quiz_subjects,
-    get_quiz_topics,
-    generate_quiz,
-    check_quiz_answers
+    generate_assistant_reply
 )
 st.set_page_config(
     page_title="Study Planner",
-    page_icon="📚",
+    page_icon="S",
     layout="wide"
 )
 st.markdown("""
 <style>
-.stApp { background-color: #F7F5FB; }
-h1, h2, h3 { color: #30243D; }
-.stButton > button {
-    background-color: #8052B8;
-    color: white;
-    border-radius: 10px;
-    border: none;
-    padding: 8px 18px;
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+:root {
+    --app-bg: #F6F7F8;
+    --surface: #FFFFFF;
+    --surface-soft: #F9FAFB;
+    --ink: #18212B;
+    --muted: #687482;
+    --line: #E5E9ED;
+    --accent: #263B36;
+    --accent-hover: #1D302B;
+    --accent-soft: #EAF0ED;
+    --danger: #B54745;
+    --warning: #A56B25;
+    --success: #34745B;
 }
-div[data-testid="stMetric"] {
-    background-color: white;
-    padding: 20px;
+html, body, [class*="css"] {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--ink);
+}
+.stApp {
+    background: var(--app-bg);
+}
+[data-testid="stAppViewContainer"] > .main {
+    background: var(--app-bg);
+}
+.block-container {
+    max-width: 1440px;
+    padding: 2.4rem 3.2rem 3.5rem;
+}
+h1, h2, h3, h4 {
+    font-family: 'Manrope', 'DM Sans', sans-serif;
+    color: var(--ink);
+    letter-spacing: -0.035em;
+}
+h1 { font-size: 2.15rem !important; font-weight: 800 !important; margin-bottom: .35rem !important; }
+h2 { font-size: 1.55rem !important; font-weight: 700 !important; }
+h3 { font-size: 1.15rem !important; font-weight: 700 !important; }
+p, label, .stCaption, [data-testid="stMarkdownContainer"] {
+    color: var(--ink);
+}
+[data-testid="stCaptionContainer"], .stCaption {
+    color: var(--muted) !important;
+}
+hr {
+    border-color: var(--line) !important;
+    margin: 1.4rem 0 !important;
+}
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: #FFFFFF;
+    border-right: 1px solid var(--line);
+}
+[data-testid="stSidebar"] > div:first-child {
+    padding: 1.25rem .95rem 1.5rem;
+}
+[data-testid="stSidebar"] h1 {
+    font-size: 1.2rem !important;
+    letter-spacing: -.04em;
+    margin: .2rem 0 .1rem !important;
+}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    color: var(--muted);
+    font-size: .83rem;
+}
+[data-testid="stSidebar"] hr {
+    margin: 1rem 0 !important;
+}
+[data-testid="stSidebar"] .stButton {
+    margin: .12rem 0;
+}
+[data-testid="stSidebar"] .stButton > button {
+    justify-content: flex-start;
+    text-align: left;
+    min-height: 2.45rem;
+    padding: .48rem .75rem;
+    border-radius: 9px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: #53606B;
+    font-weight: 600;
+    font-size: .88rem;
+    box-shadow: none;
+}
+[data-testid="stSidebar"] .stButton > button:hover {
+    background: #F3F5F5;
+    border-color: #EDF0F0;
+    color: var(--ink);
+}
+[data-testid="stSidebar"] .st-key-logout_button button {
+    color: var(--danger);
+}
+[data-testid="stSidebar"] .st-key-logout_button button:hover {
+    background: #FBF1F0;
+    border-color: #F2DDDB;
+}
+/* Buttons and controls */
+.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] button {
+    border-radius: 9px;
+    min-height: 2.55rem;
+    padding: .5rem 1rem;
+    font-weight: 600;
+    border: 1px solid #DCE2E5;
+    background: #FFFFFF;
+    color: var(--ink);
+    box-shadow: none;
+    transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] button:hover {
+    border-color: #BFCAC7;
+    background: #F7F9F8;
+    color: var(--ink);
+}
+.stButton > button[kind="primary"], [data-testid="stFormSubmitButton"] button[kind="primary"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+}
+.stButton > button[kind="primary"]:hover, [data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #FFFFFF;
+}
+input, textarea, [data-baseweb="select"] > div {
+    border-radius: 9px !important;
+}
+[data-baseweb="input"] > div, [data-baseweb="textarea"] > div, [data-baseweb="select"] > div {
+    background: #FFFFFF;
+    border-color: #DCE2E5;
+}
+[data-baseweb="input"] > div:focus-within, [data-baseweb="textarea"] > div:focus-within, [data-baseweb="select"] > div:focus-within {
+    border-color: #879A93;
+    box-shadow: 0 0 0 1px #879A93;
+}
+/* Calm surfaces instead of repeated heavy cards */
+[data-testid="stMetric"] {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+    box-shadow: none;
+}
+[data-testid="stMetricLabel"] {
+    color: var(--muted) !important;
+    font-size: .82rem;
+    font-weight: 600;
+}
+[data-testid="stMetricValue"] {
+    color: var(--ink);
+    font-family: 'Manrope', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: transparent;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line) !important;
+    border-radius: 0;
+    padding: .55rem 0;
+}
+[data-testid="stExpander"] {
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+[data-testid="stProgressBar"] > div {
+    background: #E7ECE9;
+    border-radius: 99px;
+}
+[data-testid="stProgressBar"] > div > div {
+    background: var(--accent);
+    border-radius: 99px;
+}
+[data-testid="stAlert"] {
+    border-radius: 10px;
+}
+[data-testid="stChatMessage"] {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+[data-testid="stChatInput"] {
+    border-radius: 12px;
+}
+/* Page hierarchy */
+.page-eyebrow {
+    color: #6C7C75;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin-bottom: .45rem;
+}
+.page-description {
+    color: var(--muted);
+    font-size: .98rem;
+    margin-top: -.1rem;
+    margin-bottom: 1.5rem;
+}
+.section-heading {
+    font-family: 'Manrope', sans-serif;
+    font-size: 1.08rem;
+    font-weight: 700;
+    letter-spacing: -.025em;
+    margin: .5rem 0 .85rem;
+    color: var(--ink);
+}
+.status-pill {
+    display: inline-block;
+    border-radius: 99px;
+    padding: .22rem .58rem;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: .76rem;
+    font-weight: 700;
+}
+.achievement-mark {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
     border-radius: 14px;
-    border: 1px solid #EAE4F2;
+    background: #EAF0ED;
+    color: #263B36;
+    font: 800 1rem 'Manrope', sans-serif;
+    letter-spacing: -.04em;
+}
+@media (max-width: 900px) {
+    .block-container { padding: 1.6rem 1.25rem 2.5rem; }
+    h1 { font-size: 1.8rem !important; }
+}
+@media (max-width: 640px) {
+    .block-container { padding: 1.1rem .85rem 2rem; }
+    [data-testid="stSidebar"] { min-width: 0; }
+    h1 { font-size: 1.55rem !important; }
+    [data-testid="stMetricValue"] { font-size: 1.45rem; }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -105,8 +317,9 @@ def clear_account_session():
 if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
 if not st.session_state.authenticated:
-    st.title("📚 Study Planner")
-    st.subheader("Your personal study workspace")
+    st.markdown('<div class="page-eyebrow">PERSONAL WORKSPACE</div>', unsafe_allow_html=True)
+    st.title("Study Planner")
+    st.subheader("A calmer way to stay on top of your studies.")
     login_tab, register_tab = st.tabs(["Log in", "Create account"])
     with login_tab:
         login_username = st.text_input("Username", key="login_username")
@@ -154,99 +367,60 @@ if not st.session_state.authenticated:
     st.stop()
 USER_ID = st.session_state.user_id
 def priority_label(priority):
-    icons = {
-        "High": "🔴",
-        "Medium": "🟡",
-        "Low": "🟢"
-    }
-    return f"{icons.get(priority, '⚪')} {priority or 'Medium'}"
+    value = priority or "Medium"
+    return f"{value} priority"
 def get_priority_index(priority):
     return {
         "High": 0,
         "Medium": 1,
         "Low": 2
     }.get(priority, 1)
-    message = message.strip()
-    if mode == "Explain a topic":
-        return (
-            f"📘 Let's understand: {message}\n\n"
-            "1. Start with the basic definition.\n"
-            "2. Identify the main ideas.\n"
-            "3. Find a simple example.\n"
-            "4. Try explaining the topic in your own words.\n\n"
-            "Tip: Divide a difficult topic into smaller parts."
-        )
-    elif mode == "Create a study plan":
-        active_tasks = [task for task in tasks if task[3] == 0]
-        if not active_tasks:
-            return "You have no active tasks. Add some tasks first!"
-        result = "🗓️ Your study plan:\n\n"
-        for i, task in enumerate(active_tasks[:5], start=1):
-            result += (
-                f"{i}. {task[1]} — {task[2]}\n"
-                f"   Priority: {task[5] or 'Medium'}\n\n"
-            )
-        result += "Start with the most important task."
-        return result
-    elif mode == "Create a quiz":
-        return (
-            f"🧠 Quiz preparation: {message}\n\n"
-            "Try answering these questions:\n"
-            "1. What are the main concepts of this topic?\n"
-            "2. Can you explain it in your own words?\n"
-            "3. Give one practical example.\n"
-            "4. What is the most difficult part?\n\n"
-            "These are practice prompts, not AI-generated questions."
-        )
-    elif mode == "Study advice":
-        return (
-            "💡 Study tips:\n\n"
-            "1. Choose one task to focus on.\n"
-            "2. Divide it into smaller steps.\n"
-            "3. Remove distractions.\n"
-            "4. Take short breaks.\n"
-            "5. Review what you learned at the end.\n\n"
-            "Consistency is more important than trying to do "
-            "everything at once."
-        )
-    return "Choose a study mode to get started."
-    context = []
-    for task in tasks:
-        context.append({
-            "task": task[1],
-            "subject": task[2],
-            "completed": bool(task[3]),
-            "deadline": task[4] or "Not set",
-            "priority": task[5] or "Medium",
-            "planned_date": task[6] or "Not set",
-            "status": task[8] or "Planned"
-        })
-    return context
 if "page" not in st.session_state:
     st.session_state.page = "Dashboard"
+if st.session_state.page not in {
+    "Dashboard", "My Tasks", "Calendar", "Weekly Schedule",
+    "Kanban", "Achievements", "AI Assistant"
+}:
+    st.session_state.page = "Dashboard"
+_active_nav_key = {
+    "Dashboard": "dashboard",
+    "My Tasks": "tasks",
+    "Calendar": "calendar",
+    "Weekly Schedule": "weekly",
+    "Kanban": "kanban",
+    "Achievements": "achievements",
+    "AI Assistant": "assistant"
+}.get(st.session_state.page, "dashboard")
+st.markdown(f"""
+<style>
+[data-testid="stSidebar"] .st-key-nav_{_active_nav_key} button {{
+    background: #EAF0ED !important;
+    border-color: #E0E9E4 !important;
+    color: #263B36 !important;
+    font-weight: 700 !important;
+}}
+</style>
+""", unsafe_allow_html=True)
 with st.sidebar:
-    st.title("📚 Study Planner")
+    st.title("Study Planner")
     st.caption("Your personal study assistant")
     st.divider()
     pages = [
-        ("🏠 Dashboard", "Dashboard"),
-        ("📝 My Tasks", "My Tasks"),
-        ("📅 Calendar", "Calendar"),
-        ("📊 Statistics", "Statistics"),
-        ("🗓️ Weekly Schedule", "Weekly Schedule"),
-        ("📌 Kanban Board", "Kanban"),
-        ("🏆 Achievements", "Achievements"),
-	("🤖 AI Study Assistant", "AI Assistant"),
-	("📝 Quiz", "Quiz"),
-	("Quiz History", "Quiz History")
+        ("Overview", "Dashboard", "dashboard"),
+        ("My tasks", "My Tasks", "tasks"),
+        ("Calendar", "Calendar", "calendar"),
+        ("Weekly schedule", "Weekly Schedule", "weekly"),
+        ("Kanban board", "Kanban", "kanban"),
+        ("Achievements", "Achievements", "achievements"),
+        ("Study assistant", "AI Assistant", "assistant")
     ]
-    for label, page_name in pages:
-        if st.button(label, use_container_width=True):
+    for label, page_name, nav_key in pages:
+        if st.button(label, key=f"nav_{nav_key}", use_container_width=True):
             st.session_state.page = page_name
             st.rerun()
     st.divider()
     st.caption(f"Signed in as **{st.session_state.username}**")
-    if st.button("Log out", use_container_width=True):
+    if st.button("Log out", key="logout_button", use_container_width=True):
         clear_account_session()
         st.session_state.authenticated = False
         st.session_state.pop("user_id", None)
@@ -269,42 +443,42 @@ achievements_list = [
         "key": "first_task",
         "name": "First Step",
         "description": "Create your first task.",
-        "icon": "🌱",
+        "icon": "01",
         "condition": total >= 1
     },
     {
         "key": "first_completed",
         "name": "Getting Started",
         "description": "Complete your first task.",
-        "icon": "⭐",
+        "icon": "02",
         "condition": completed >= 1
     },
     {
         "key": "ten_completed",
         "name": "Good Progress",
         "description": "Complete 10 tasks.",
-        "icon": "🔥",
+        "icon": "03",
         "condition": completed >= 10
     },
     {
         "key": "twenty_tasks",
         "name": "Planner",
         "description": "Create 20 tasks.",
-        "icon": "📚",
+        "icon": "04",
         "condition": total >= 20
     },
     {
         "key": "fifty_completed",
         "name": "Productivity Master",
         "description": "Complete 50 tasks.",
-        "icon": "🏆",
+        "icon": "05",
         "condition": completed >= 50
     },
     {
         "key": "hundred_completed",
         "name": "Legend",
         "description": "Complete 100 tasks.",
-        "icon": "👑",
+        "icon": "06",
         "condition": completed >= 100
     }
 ]
@@ -336,19 +510,12 @@ unlocked_achievements = {
 if st.session_state.page == "Dashboard":
     st.markdown("""
         <div style="padding: 10px 0 20px 0;">
-            <div style="color: #8B70B5; font-size: 13px;
-                        font-weight: 600; letter-spacing: 1px;">
-                YOUR PERSONAL WORKSPACE
-            </div>
-            <h1 style="margin: 5px 0; color: #30243D;">
-                Welcome back!
-            </h1>
-            <p style="color: #81768E; font-size: 16px;">
-                Let's make today productive.
-            </p>
+            <div class="page-eyebrow">PERSONAL WORKSPACE</div>
+            <h1 style="margin: 5px 0;">Welcome back.</h1>
+            <p class="page-description">A clear view of your tasks, deadlines and study plan.</p>
         </div>
     """, unsafe_allow_html=True)
-    st.markdown("### Your overview")
+    st.markdown("### Overview")
     col1, col2, col3 = st.columns(3)
     with col1:
         st.metric("Total tasks", total)
@@ -360,19 +527,19 @@ if st.session_state.page == "Dashboard":
     st.markdown("""
         <div style="
             background: #FFFFFF;
-            padding: 20px;
-            border-radius: 14px;
-            border: 1px solid #EAE4F2;
+            padding: 16px 18px;
+            border-radius: 12px;
+            border: 1px solid #E5E9ED;
             margin: 10px 0 20px 0;
         ">
             <div style="display: flex;
                         justify-content: space-between;
                         margin-bottom: 10px;">
-                <span style="color: #51445F;
+                <span style="color: #53606B;
                              font-weight: 600;">
                     Overall progress
                 </span>
-                <span style="color: #8052B8;
+                <span style="color: #263B36;
                              font-weight: 700;">
                     """ + str(progress_percent) + """%
                 </span>
@@ -381,7 +548,7 @@ if st.session_state.page == "Dashboard":
     """, unsafe_allow_html=True)
     st.progress(progress)
     st.divider()
-    st.markdown("### Deadline overview")
+    st.markdown("### Deadlines")
     today = date.today()
     tomorrow = today + timedelta(days=1)
     next_week = today + timedelta(days=7)
@@ -413,25 +580,25 @@ if st.session_state.page == "Dashboard":
     if overdue_tasks:
         with st.container(border=True):
             st.markdown(
-                f"🔴 **Overdue — {len(overdue_tasks)}**"
+                f"Overdue — {len(overdue_tasks)}**"
             )
             show_deadline_tasks(overdue_tasks)
     if today_tasks:
         with st.container(border=True):
             st.markdown(
-                f"🟠 **Due today — {len(today_tasks)}**"
+                f"Due today — {len(today_tasks)}**"
             )
             show_deadline_tasks(today_tasks)
     if tomorrow_tasks:
         with st.container(border=True):
             st.markdown(
-                f"🔵 **Due tomorrow — {len(tomorrow_tasks)}**"
+                f"Due tomorrow — {len(tomorrow_tasks)}**"
             )
             show_deadline_tasks(tomorrow_tasks)
     if upcoming_tasks:
         with st.container(border=True):
             st.markdown(
-                f"🟣 **Due within 7 days — {len(upcoming_tasks)}**"
+                f"Due within 7 days — {len(upcoming_tasks)}**"
             )
             show_deadline_tasks(upcoming_tasks)
     if not any([
@@ -442,7 +609,7 @@ if st.session_state.page == "Dashboard":
     ]):
         st.success("No upcoming deadlines. Great work!")
     st.divider()
-    st.markdown("### Create a new task")
+    st.markdown("### Create a task")
     with st.container(border=True):
         task_name = st.text_input(
             "Task name",
@@ -564,7 +731,7 @@ if st.session_state.page == "Dashboard":
                     )
                 with col3:
                     delete_task = st.button(
-                        "🗑️",
+                        "Delete",
                         key=f"dashboard_delete_{task_id}",
                         help="Delete task"
                     )
@@ -601,9 +768,10 @@ if st.session_state.page == "Dashboard":
         st.session_state.page = "My Tasks"
         st.rerun()
 elif st.session_state.page == "My Tasks":
-    st.title("📝 My Tasks")
-    st.write("Manage and organize all your study tasks.")
-    if st.button("← Back to Dashboard"):
+    st.markdown('<div class="page-eyebrow">WORKSPACE</div>', unsafe_allow_html=True)
+    st.title("My tasks")
+    st.markdown('<p class="page-description">Manage priorities, deadlines and planned study sessions.</p>', unsafe_allow_html=True)
+    if st.button("Back to overview"):
         st.session_state.page = "Dashboard"
         st.rerun()
     st.divider()
@@ -627,7 +795,7 @@ elif st.session_state.page == "My Tasks":
             ["All priorities", "High", "Medium", "Low"]
         )
     search_query = st.text_input(
-        "🔎 Search tasks",
+        "Search tasks",
         placeholder="Enter task name..."
     )
     sort_option = st.selectbox(
@@ -709,23 +877,23 @@ elif st.session_state.page == "My Tasks":
                         value=bool(done),
                         key=f"task_{task_id}"
                     )
-                    st.caption(f"📚 {subject_name}")
+                    st.caption(f"{subject_name}")
                     st.caption(
-                        f"📅 Deadline: {task_deadline or 'Not set'}"
+                        f"Deadline: {task_deadline or 'Not set'}"
                     )
                     st.caption(
-                        f"🗓️ Planned study date: {planned or 'Not set'}"
+                        f"Planned study date: {planned or 'Not set'}"
                     )
                     st.caption(priority_label(task_priority))
                     if task_notes:
-                        st.info(f"🗒️ {task_notes}")
+                        st.info(f"{task_notes}")
                     if done:
                         st.success("Completed")
                     else:
                         st.warning("In progress")
                 with col2:
                     if st.button(
-                        "🗑️ Delete",
+                        "Delete",
                         key=f"delete_{task_id}"
                     ):
                         cursor.execute(
@@ -751,7 +919,7 @@ elif st.session_state.page == "My Tasks":
                     )
                     conn.commit()
                     st.rerun()
-                with st.expander("✏️ Edit task"):
+                with st.expander("Edit task"):
                     try:
                         current_deadline = (
                             date.fromisoformat(task_deadline)
@@ -801,11 +969,11 @@ elif st.session_state.page == "My Tasks":
                             index=priority_options.index(current_priority)
                         )
                         edited_notes = st.text_area(
-                            "🗒️ Notes",
+                            "Notes",
                             value=task_notes or ""
                         )
                         save_changes = st.form_submit_button(
-                            "💾 Save changes"
+                            "Save changes"
                         )
                         if save_changes:
                             if edited_name.strip() and edited_subject.strip():
@@ -839,9 +1007,10 @@ elif st.session_state.page == "My Tasks":
                                     "Task name and subject cannot be empty."
                                 )
 elif st.session_state.page == "Calendar":
-    st.title("📅 Calendar")
-    st.write("Plan your study tasks by month.")
-    if st.button("← Back to Dashboard"):
+    st.markdown('<div class="page-eyebrow">PLANNING</div>', unsafe_allow_html=True)
+    st.title("Calendar")
+    st.markdown('<p class="page-description">See your deadlines across the month and review each day.</p>', unsafe_allow_html=True)
+    if st.button("Back to overview"):
         st.session_state.page = "Dashboard"
         st.rerun()
     st.divider()
@@ -857,7 +1026,7 @@ elif st.session_state.page == "Calendar":
     current_month = st.session_state.calendar_month
     col1, col2, col3 = st.columns([1, 3, 1])
     with col1:
-        if st.button("⬅ Previous"):
+        if st.button("Previous"):
             if current_month.month == 1:
                 st.session_state.calendar_month = date(
                     current_month.year - 1,
@@ -882,7 +1051,7 @@ elif st.session_state.page == "Calendar":
             unsafe_allow_html=True
         )
     with col3:
-        if st.button("Next ➡"):
+        if st.button("Next"):
             if current_month.month == 12:
                 st.session_state.calendar_month = date(
                     current_month.year + 1,
@@ -933,7 +1102,7 @@ elif st.session_state.page == "Calendar":
                     day_string = str(day_date)
                     task_count = task_counts.get(day_string, 0)
                     button_label = (
-                        f"{day} · {task_count} 📌"
+                        f"{day} · {task_count} "
                         if task_count > 0
                         else str(day)
                     )
@@ -952,7 +1121,7 @@ elif st.session_state.page == "Calendar":
     st.divider()
     selected_date = st.session_state.selected_calendar_date
     st.subheader(
-        f"📌 Tasks for {selected_date.strftime('%d %B %Y')}"
+        f"Tasks for {selected_date.strftime('%d %B %Y')}"
     )
     daily_tasks = [
         task for task in all_tasks
@@ -964,16 +1133,16 @@ elif st.session_state.page == "Calendar":
         for task in daily_tasks:
             with st.container(border=True):
                 st.write(f"**{task[1]}**")
-                st.caption(f"📚 {task[2]}")
+                st.caption(f"{task[2]}")
                 st.caption(priority_label(task[5]))
                 if task[7]:
-                    st.caption(f"🗒️ {task[7]}")
+                    st.caption(f"{task[7]}")
                 if task[3]:
                     st.success("Completed")
                 else:
                     st.warning("In progress")
     st.divider()
-    st.subheader("⏳ Upcoming deadlines")
+    st.subheader("Upcoming deadlines")
     upcoming_tasks = [
         task for task in all_tasks
         if task[4] and task[4] >= str(date.today())
@@ -986,71 +1155,18 @@ elif st.session_state.page == "Calendar":
         for task in upcoming_tasks:
             with st.container(border=True):
                 st.write(f"**{task[1]}**")
-                st.caption(f"📚 {task[2]}")
-                st.caption(f"📅 Deadline: {task[4]}")
+                st.caption(f"{task[2]}")
+                st.caption(f"Deadline: {task[4]}")
                 st.caption(priority_label(task[5]))
                 if task[3]:
                     st.success("Completed")
                 else:
                     st.warning("In progress")
-elif st.session_state.page == "Statistics":
-    st.title("📊 Statistics")
-    st.write("Track your study progress and task completion.")
-    if st.button("← Back to Dashboard"):
-        st.session_state.page = "Dashboard"
-        st.rerun()
-    st.divider()
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("📋 Total tasks", total)
-    col2.metric("✅ Completed", completed)
-    col3.metric("⏳ Active", active)
-    col4.metric("📈 Completion", f"{int(progress * 100)}%")
-    st.subheader("Overall progress")
-    st.progress(progress)
-    st.divider()
-    st.subheader("📌 Completed vs Active")
-    if total > 0:
-        st.bar_chart({
-            "Tasks": {
-                "Completed": completed,
-                "Active": active
-            }
-        })
-    else:
-        st.info("Add tasks to see your statistics.")
-    st.divider()
-    st.subheader("📚 Tasks by subject")
-    subject_counts = Counter(
-        task[2] for task in all_tasks
-    )
-    if subject_counts:
-        st.bar_chart(dict(subject_counts))
-    else:
-        st.info("No subject data available.")
-    st.divider()
-    st.subheader("🎯 Tasks by priority")
-    priority_counts = Counter(
-        task[5] or "Medium" for task in all_tasks
-    )
-    priority_data = {
-        "High": priority_counts.get("High", 0),
-        "Medium": priority_counts.get("Medium", 0),
-        "Low": priority_counts.get("Low", 0)
-    }
-    st.bar_chart(priority_data)
-    st.divider()
-    st.subheader("📋 Detailed overview")
-    if total:
-        st.write(f"**Total tasks:** {total}")
-        st.write(f"**Completed tasks:** {completed}")
-        st.write(f"**Active tasks:** {active}")
-        st.write(f"**Completion rate:** {int(progress * 100)}%")
-    else:
-        st.info("You haven't added any tasks yet.")
 elif st.session_state.page == "Weekly Schedule":
-    st.title("🗓️ Weekly Schedule")
-    st.write("Organize your study tasks throughout the week.")
-    if st.button("← Back to Dashboard"):
+    st.markdown('<div class="page-eyebrow">PLANNING</div>', unsafe_allow_html=True)
+    st.title("Weekly schedule")
+    st.markdown('<p class="page-description">A focused view of what you plan to work on this week.</p>', unsafe_allow_html=True)
+    if st.button("Back to overview"):
         st.session_state.page = "Dashboard"
         st.rerun()
     st.divider()
@@ -1063,7 +1179,7 @@ elif st.session_state.page == "Weekly Schedule":
     week_end = week_start + timedelta(days=6)
     col1, col2, col3 = st.columns([1, 3, 1])
     with col1:
-        if st.button("⬅ Previous week"):
+        if st.button("Previous week"):
             st.session_state.schedule_week = (
                 week_start - timedelta(days=7)
             )
@@ -1076,7 +1192,7 @@ elif st.session_state.page == "Weekly Schedule":
             unsafe_allow_html=True
         )
     with col3:
-        if st.button("Next week ➡"):
+        if st.button("Next week"):
             st.session_state.schedule_week = (
                 week_start + timedelta(days=7)
             )
@@ -1099,25 +1215,25 @@ elif st.session_state.page == "Weekly Schedule":
                 f"· {current_day.strftime('%d %B')}"
             )
             if current_day == today:
-                st.caption("📍 Today")
+                st.caption("Today")
             if not day_tasks:
                 st.caption("No tasks planned.")
             else:
                 for task in day_tasks:
                     col1, col2 = st.columns([4, 1])
                     with col1:
-                        status_icon = "✅" if task[3] else "⏳"
+                        status_icon = "Completed" if task[3] else "Active"
                         st.write(
-                            f"{status_icon} **{task[1]}**"
+                            f"**{task[1]}** · {status_icon}"
                         )
                         st.caption(
-                            f"📚 {task[2]} · "
+                            f"{task[2]} · "
                             f"{priority_label(task[5])}"
                         )
                         if task[4]:
                             st.caption(f"Deadline: {task[4]}")
                         if task[7]:
-                            st.caption(f"🗒️ {task[7]}")
+                            st.caption(f"{task[7]}")
                     with col2:
                         if task[3]:
                             st.success("Done")
@@ -1131,7 +1247,7 @@ elif st.session_state.page == "Weekly Schedule":
     ]
     weekly_completed = sum(task[3] for task in weekly_tasks)
     weekly_total = len(weekly_tasks)
-    st.subheader("📊 Weekly summary")
+    st.subheader("Weekly summary")
     col1, col2, col3 = st.columns(3)
     col1.metric("Tasks this week", weekly_total)
     col2.metric("Completed", weekly_completed)
@@ -1145,17 +1261,18 @@ elif st.session_state.page == "Weekly Schedule":
         f"Weekly completion: {int(weekly_progress * 100)}%"
     )
 elif st.session_state.page == "Kanban":
-    st.title("📌 Kanban Board")
-    st.write("Organize your tasks by their current status.")
-    if st.button("← Back to Dashboard"):
+    st.markdown('<div class="page-eyebrow">WORKFLOW</div>', unsafe_allow_html=True)
+    st.title("Kanban board")
+    st.markdown('<p class="page-description">Move each task from planned to in progress and completed.</p>', unsafe_allow_html=True)
+    if st.button("Back to overview"):
         st.session_state.page = "Dashboard"
         st.rerun()
     st.divider()
     kanban_columns = st.columns(3)
     kanban_stages = [
-        ("📋 Planned", "Planned"),
-        ("🔄 In Progress", "In Progress"),
-        ("✅ Completed", "Completed")
+        ("Planned", "Planned"),
+        ("In progress", "In Progress"),
+        ("Completed", "Completed")
     ]
     for column, (column_title, stage) in zip(
         kanban_columns,
@@ -1180,21 +1297,21 @@ elif st.session_state.page == "Kanban":
                 notes = task[7]
                 with st.container(border=True):
                     st.write(f"**{task_name}**")
-                    st.caption(f"📚 {subject}")
+                    st.caption(f"{subject}")
                     st.caption(
-                        f"📅 Deadline: {deadline or 'Not set'}"
+                        f"Deadline: {deadline or 'Not set'}"
                     )
                     st.caption(
-                        f"🗓️ Planned: {planned_date or 'Not set'}"
+                        f"Planned: {planned_date or 'Not set'}"
                     )
                     st.caption(priority_label(priority))
                     if notes:
-                        with st.expander("🗒️ Notes"):
+                        with st.expander("Notes"):
                             st.write(notes)
                     st.divider()
                     if stage == "Planned":
                         if st.button(
-                            "➡ Start task",
+                            "Start task",
                             key=f"start_{task_id}",
                             use_container_width=True
                         ):
@@ -1211,7 +1328,7 @@ elif st.session_state.page == "Kanban":
                             st.rerun()
                     elif stage == "In Progress":
                         if st.button(
-                            "⬅ Back to Planned",
+                            "Move to planned",
                             key=f"back_{task_id}",
                             use_container_width=True
                         ):
@@ -1227,7 +1344,7 @@ elif st.session_state.page == "Kanban":
                             conn.commit()
                             st.rerun()
                         if st.button(
-                            "Complete task ✅",
+                            "Complete task",
                             key=f"complete_{task_id}",
                             type="primary",
                             use_container_width=True
@@ -1245,7 +1362,7 @@ elif st.session_state.page == "Kanban":
                             st.rerun()
                     elif stage == "Completed":
                         if st.button(
-                            "↩ Reopen task",
+                            "Reopen task",
                             key=f"reopen_{task_id}",
                             use_container_width=True
                         ):
@@ -1273,15 +1390,16 @@ elif st.session_state.page == "Kanban":
         1 for task in all_tasks
         if task[8] == "Completed"
     )
-    st.subheader("📊 Board Overview")
+    st.subheader("Board overview")
     col1, col2, col3 = st.columns(3)
-    col1.metric("📋 Planned", planned_count)
-    col2.metric("🔄 In Progress", progress_count)
-    col3.metric("✅ Completed", completed_count)
+    col1.metric("Planned", planned_count)
+    col2.metric("In progress", progress_count)
+    col3.metric("Completed", completed_count)
 elif st.session_state.page == "Achievements":
-    st.title("🏆 Achievements")
-    st.write("Celebrate your progress and unlock new achievements!")
-    if st.button("← Back to Dashboard"):
+    st.markdown('<div class="page-eyebrow">MILESTONES</div>', unsafe_allow_html=True)
+    st.title("Achievements")
+    st.markdown('<p class="page-description">A record of the milestones you have reached.</p>', unsafe_allow_html=True)
+    if st.button("Back to overview"):
         st.session_state.page = "Dashboard"
         st.rerun()
     st.divider()
@@ -1289,11 +1407,11 @@ elif st.session_state.page == "Achievements":
     total_achievements = len(achievements_list)
     col1, col2 = st.columns(2)
     col1.metric(
-        "🏆 Unlocked",
+        "Unlocked",
         f"{unlocked_count}/{total_achievements}"
     )
     col2.metric(
-        "🔒 Remaining",
+        "Remaining",
         total_achievements - unlocked_count
     )
     achievement_progress = (
@@ -1327,12 +1445,13 @@ elif st.session_state.page == "Achievements":
                         f"Unlocked on {unlocked_date}"
                     )
                 else:
-                    st.info("🔒 Not unlocked yet")
+                    st.caption("Not unlocked yet")
 elif st.session_state.page == "AI Assistant":
-    st.title("🤖 AI Study Assistant")
-    st.write("Your personal study assistant.")
+    st.markdown('<div class="page-eyebrow">SUPPORT</div>', unsafe_allow_html=True)
+    st.title("Study assistant")
+    st.markdown('<p class="page-description">Get structured guidance based on your current workload.</p>', unsafe_allow_html=True)
     st.divider()
-    st.subheader("🎯 Smart Task Recommendations")
+    st.subheader("Recommended next steps")
     active_tasks = [
         task for task in all_tasks
         if task[3] == 0
@@ -1362,15 +1481,15 @@ elif st.session_state.page == "AI Assistant":
         )
         for task in recommended_tasks[:3]:
             st.info(
-                f"📌 **{task[1]}**\n\n"
+                f"**{task[1]}**\n\n"
                 f"Subject: {task[2]}\n\n"
                 f"Deadline: {task[4] or 'Not set'}\n\n"
                 f"Priority: {priority_label(task[5])}"
             )
     else:
-        st.success("🎉 No active tasks! You are all caught up.")
+        st.success("No active tasks. You are all caught up.")
     st.divider()
-    st.subheader("📅 Personalized Study Plan")
+    st.subheader("Your upcoming plan")
     today = date.today()
     next_week = today + timedelta(days=6)
     weekly_tasks = [
@@ -1387,11 +1506,10 @@ elif st.session_state.page == "AI Assistant":
     else:
         st.info("No tasks planned for the next 7 days.")
     st.divider()
-    st.subheader("💬 Chat with your assistant")
+    st.subheader("Assistant chat")
     modes = [
         "Explain a topic",
         "Create a study plan",
-        "Create a quiz",
         "Study advice"
     ]
     selected_mode = st.selectbox(
@@ -1403,7 +1521,7 @@ elif st.session_state.page == "AI Assistant":
         "not a connected AI model."
     )
     study_context = build_study_context(all_tasks)
-    with st.expander("📚 My study context"):
+    with st.expander("My study context"):
         st.write(f"Total tasks: {total}")
         st.write(f"Completed: {completed}")
         st.write(f"Active: {active}")
@@ -1432,7 +1550,7 @@ elif st.session_state.page == "AI Assistant":
         })
         st.rerun()
     st.divider()
-    st.subheader("📥 Export Chat")
+    st.subheader("Export conversation")
     if st.session_state.assistant_messages:
         chat_text = ""
         for message in st.session_state.assistant_messages:
@@ -1442,201 +1560,14 @@ elif st.session_state.page == "AI Assistant":
                 f"{message['content']}\n\n"
             )
         st.download_button(
-            label="📄 Download chat",
+            label="Download conversation",
             data=chat_text,
             file_name="study_assistant_chat.txt",
             mime="text/plain"
         )
-        if st.button("🗑️ Clear chat"):
+        if st.button("Clear conversation"):
             st.session_state.assistant_messages = []
             st.rerun()
     else:
         st.info("Your chat history is empty.")
-elif st.session_state.page == "Quiz":
-    st.title("📝 Study Quiz")
-    st.write("Test your knowledge and track your progress!")
-    if st.button("← Back to Dashboard"):
-        st.session_state.page = "Dashboard"
-        st.rerun()
-    st.divider()
-    subject = st.selectbox(
-        "Choose subject:",
-        get_quiz_subjects()
-    )
-    topics = get_quiz_topics(subject)
-    topic = st.selectbox(
-        "Choose topic:",
-        topics
-    )
-    if st.button("🚀 Start Quiz"):
-        questions = generate_quiz(subject, topic)
-        st.session_state.quiz_questions = questions
-        st.session_state.quiz_subject = subject
-        st.session_state.quiz_topic = topic
-        st.session_state.quiz_submitted = False
-        st.session_state.quiz_saved = False
-        st.session_state.quiz_answers = {}
-        st.rerun()
-    if (
-        "quiz_questions" in st.session_state
-        and st.session_state.quiz_questions
-    ):
-        questions = st.session_state.quiz_questions
-        st.divider()
-        st.subheader(
-            f"📚 {st.session_state.quiz_subject}: "
-            f"{st.session_state.quiz_topic}"
-        )
-        if not st.session_state.quiz_submitted:
-            with st.form("quiz_form"):
-                answers = {}
-                for index, question in enumerate(questions):
-                    st.markdown(
-                        f"**Question {index + 1}: "
-                        f"{question['question']}**"
-                    )
-                    answers[index] = st.radio(
-                        "Choose your answer:",
-                        question["options"],
-                        key=f"quiz_answer_{index}",
-                        index=None
-                    )
-                    st.divider()
-                submitted = st.form_submit_button(
-                    "✅ Submit Answers"
-                )
-            if submitted:
-                st.session_state.quiz_answers = answers
-                st.session_state.quiz_submitted = True
-                st.rerun()
-        else:
-            result = check_quiz_answers(
-                questions,
-                st.session_state.quiz_answers
-            )
-            if not st.session_state.get("quiz_saved", False):
-                cursor.execute("""
-                    INSERT INTO quiz_results (
-                        user_id,
-                        subject,
-                        topic,
-                        correct,
-                        total,
-                        percentage
-                    )
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                """, (
-                    USER_ID,
-                    st.session_state.quiz_subject,
-                    st.session_state.quiz_topic,
-                    result["correct"],
-                    result["total"],
-                    result["percentage"]
-                ))
-                conn.commit()
-                st.session_state.quiz_saved = True
-            st.subheader("🏆 Your Results")
-            col1, col2, col3 = st.columns(3)
-            col1.metric("Correct", result["correct"])
-            col2.metric("Total", result["total"])
-            col3.metric(
-                "Score",
-                f"{result['percentage']:.0f}%"
-            )
-            st.progress(result["percentage"] / 100)
-            if result["percentage"] == 100:
-                st.success("Excellent! All answers are correct!")
-            elif result["percentage"] >= 60:
-                st.success("Good job! Keep practicing!")
-            else:
-                st.info("Keep learning. You can try again!")
-            st.divider()
-            st.subheader("📖 Answer Review")
-            for index, item in enumerate(result["results"], start=1):
-                st.markdown(
-                    f"**Question {index}: {item['question']}**"
-                )
-                if item["is_correct"]:
-                    st.success(
-                        f"Your answer: {item['user_answer']}"
-                    )
-                else:
-                    st.error(
-                        f"Your answer: {item['user_answer']}"
-                    )
-                    st.info(
-                        f"Correct answer: {item['correct_answer']}"
-                    )
-                st.caption(item["explanation"])
-                st.divider()
-            if st.button("🔄 Try Again"):
-                st.session_state.quiz_submitted = False
-                st.session_state.quiz_answers = {}
-                st.session_state.quiz_saved = False
-                st.rerun()
-            if st.button("🆕 Choose Another Quiz"):
-                del st.session_state.quiz_questions
-                st.session_state.quiz_submitted = False
-                st.session_state.quiz_answers = {}
-                st.session_state.quiz_saved = False
-                st.rerun()
-elif st.session_state.page == "Quiz History":
-    st.title("📊 Quiz History")
-    st.write("Review your previous quiz attempts.")
-    if st.button("← Back to Dashboard"):
-        st.session_state.page = "Dashboard"
-        st.rerun()
-    st.divider()
-    cursor.execute("""
-        SELECT id, subject, topic, correct, total,
-               percentage, completed_at
-        FROM quiz_results
-        WHERE user_id = %s
-        ORDER BY id DESC
-    """, (USER_ID,))
-    history = cursor.fetchall()
-    if history:
-        total_attempts = len(history)
-        average_score = sum(
-            row[5] for row in history
-        ) / total_attempts
-        best_score = max(row[5] for row in history)
-        col1, col2, col3 = st.columns(3)
-        col1.metric("Total Attempts", total_attempts)
-        col2.metric("Average Score", f"{average_score:.1f}%")
-        col3.metric("Best Score", f"{best_score:.1f}%")
-        st.divider()
-        st.subheader("📚 Previous Attempts")
-        for row in history:
-            quiz_id = row[0]
-            subject = row[1]
-            topic = row[2]
-            correct = row[3]
-            total = row[4]
-            percentage = row[5]
-            completed_at = row[6]
-            with st.expander(
-                f"{subject} — {topic} | {percentage:.0f}%"
-            ):
-                st.write(f"**Date:** {completed_at}")
-                st.write(f"**Correct answers:** {correct}/{total}")
-                st.progress(percentage / 100)
-                if percentage >= 90:
-                    st.success("Excellent result!")
-                elif percentage >= 60:
-                    st.info("Good result! Keep practicing.")
-                else:
-                    st.warning("More practice will help.")
-                if st.button(
-                    "🗑️ Delete this attempt",
-                    key=f"delete_quiz_{quiz_id}"
-                ):
-                    cursor.execute(
-                        "DELETE FROM quiz_results WHERE id = %s AND user_id = %s",
-                        (quiz_id, USER_ID)
-                    )
-                    conn.commit()
-                    st.rerun()
-    else:
-        st.info("You haven't completed any quizzes yet.")
 conn.close()
